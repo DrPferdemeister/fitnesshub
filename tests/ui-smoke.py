@@ -10,6 +10,8 @@ def b64(obj):return base64.urlsafe_b64encode(json.dumps(obj).encode()).decode().
 def token(session_id):
     return b64({"alg":"HS256","typ":"JWT"})+"."+b64({"sub":UID,"aud":"authenticated","role":"authenticated","session_id":session_id,"exp":int(time.time())+3600})+".mock"
 auth_session=["mock-session-0"]
+OTHER="22222222-2222-4222-8222-222222222222"
+profiles=[{"user_id":OTHER,"display_name":"Bea","is_public":True}]
 records={"fh_workouts":[],"fh_exercises":[{"id":"e1","name":"Bankdrücken","muscle":"Brust"}],"fh_plans":[],"fh_personal_activities":[],"fh_checkins":[]}
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"),headless=True,args=["--no-sandbox","--disable-gpu"])
@@ -30,6 +32,23 @@ with sync_playwright() as p:
             return respond({"access_token":token(auth_session[0]),"token_type":"bearer","expires_in":3600,"refresh_token":"mock-refresh","user":USER})
         if path=="/auth/v1/user":return respond(USER)
         if path=="/auth/v1/logout":return respond(None,204)
+        if path=="/rest/v1/rpc/fh_profile_snapshot":
+            body=req.post_data_json; uid=body["target_user"]
+            profile=next((x for x in profiles if x["user_id"]==uid and (uid==UID or x["is_public"])),None)
+            if not profile:return respond({"code":"42501","message":"Profile not available"},403)
+            today=body["end_day"]
+            return respond({"profile":profile,"stats":{"active_days":1,"checkins":1 if uid==OTHER else 0,"workouts":2 if uid==OTHER else 1,"training_minutes":50 if uid==OTHER else 30},"activities":[{"id":"h-other","name":"Dehnen","color":"#55dca0","checkins":[today]}] if uid==OTHER else [],"workout_days":[{"day":today,"kind":"cardio","count":1,"minutes":30}]})
+        if path=="/rest/v1/fh_profiles":
+            selected=[x for x in profiles if ("user_id" not in params or params["user_id"][0]=="eq."+x["user_id"]) and ("is_public" not in params or x["is_public"])]
+            single="application/vnd.pgrst.object+json" in req.headers.get("accept","")
+            if method=="GET":return respond(selected[0] if single and selected else selected)
+            if method=="POST":
+                row=req.post_data_json
+                if not any(x["user_id"]==row["user_id"] for x in profiles):profiles.append(row)
+                return respond(None,201)
+            if method=="PATCH":
+                for row in selected:row.update(req.post_data_json)
+                return respond(selected[0] if single else selected)
         name=path.rsplit("/",1)[-1]
         if name not in records:return respond({"message":"Unknown mock route "+path},404)
         def matches(row):
@@ -102,6 +121,30 @@ with sync_playwright() as p:
     page.get_by_role("button",name="Workout starten").click()
     assert page.get_by_label("Wdh.",exact=True).count()==3
     page.get_by_role("button",name="Abbrechen").click()
+    page.get_by_role("button",name="Community",exact=True).click()
+    page.get_by_role("button",name="Profil bearbeiten").wait_for()
+    assert next(x for x in profiles if x["user_id"]==UID)["is_public"] is False
+    page.get_by_role("button",name="Profil bearbeiten").click()
+    page.get_by_label("Anzeigename").fill("AlexFit")
+    page.get_by_label("Profil-Sichtbarkeit").select_option("public")
+    page.get_by_role("button",name="Profil speichern").click()
+    page.get_by_text("Dein Profil ist jetzt öffentlich.").wait_for()
+    assert next(x for x in profiles if x["user_id"]==UID)["display_name"]=="AlexFit"
+    page.get_by_role("button",name="Bea Öffentliches Profil").click()
+    page.get_by_role("heading",name="Vergleich mit dir").wait_for()
+    page.get_by_role("heading",name="Aktivitäten im Vergleich").wait_for()
+    page.get_by_text("Dehnen",exact=True).first.wait_for()
+    page.get_by_label("Vergleichszeitraum").select_option("7")
+    page.get_by_role("heading",name="Vergleich mit dir").wait_for()
+    page.set_viewport_size({"width":390,"height":844})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width":1440,"height":920})
+    page.get_by_role("button",name="Mein Profil",exact=True).click()
+    page.get_by_role("button",name="Profil bearbeiten").click()
+    page.get_by_label("Profil-Sichtbarkeit").select_option("private")
+    page.get_by_role("button",name="Profil speichern").click()
+    page.get_by_text("Dein Profil ist jetzt privat.").wait_for()
+    assert next(x for x in profiles if x["user_id"]==UID)["is_public"] is False
     page.get_by_role("button",name="Übersicht",exact=True).click()
     page.get_by_role("heading",name="Aktivitätskalender").wait_for()
     page.reload()

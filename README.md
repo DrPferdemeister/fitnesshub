@@ -203,3 +203,11 @@ Dies ist eine eigenständige neue Version für ein frisches Supabase-Projekt, ba
 Der optionale PWA-Test `python3 tests/pwa-smoke.py` (gleicher Preview-Server) prüft den Service-Worker-Scope unter `/fitnesshub/`, isolierten statischen Cache und Offline-Laden der öffentlichen App-Oberfläche. Ein zusätzlicher Build-Test bestätigt außerdem, dass ein ungeeigneter Secret-Key beim Build abgewiesen wird. Der tatsächliche Supabase-Dienst und GitHub Actions sind noch nicht live ausgeführt worden.
 
 **Hinweis zu GitHub Pages:** Projekte unter derselben `github.io`-Origin teilen browserlokalen Speicher. Halte andere Websites unter derselben Origin vertrauenswürdig; für strikte Origin-Isolation nutze eine eigene Domain oder Subdomain.
+
+## Community und geteilte Profile
+
+Die zusätzliche Migration `20261228104739_fitnesshub_community_profiles.sql` legt `fh_profiles` an. Beim ersten Community-Aufruf entsteht ein privates Profil. Nutzer können Anzeigename und Sichtbarkeit ändern; nur bewusst öffentlich geschaltete Profile werden anderen angemeldeten FitnessHub-Nutzern angezeigt. Private Profile sind nicht auffindbar.
+
+Die RPC `fh_profile_snapshot` prüft die Berechtigung bei jeder Abfrage und gibt nur Aktivitätsnamen, Farben, Check-in-Tage, Trainingstypen, Trainingsdauer und zusammengefasste Statistiken zurück. E-Mail-Adressen, persönliche Trainingsnotizen, Titel, Sätze und Trainingspläne werden nicht geteilt. Die bestehenden fünf privaten Fitness-Tabellen behalten ihre eigenen RLS-Regeln. Beim Privatstellen werden neue Abrufe sofort verweigert; bereits gelesene Inhalte können naturgemäß nicht aus fremden Browsern zurückgerufen werden.
+
+Der Vergleich verwendet denselben Zeitraum (7, 30 oder 90 Tage): aktive Tage (mindestens ein Check-in oder Workout), Check-ins, Einheiten und Minuten. Der eigene Vergleich ist auch mit privatem Profil möglich. Die Community ist nur für eingeloggte Nutzer sichtbar, nicht öffentlich im Web indexierbar.

@@ -33,6 +33,7 @@ import {
   HeartPulse,
   Footprints,
   Settings2,
+  Users,
   Pencil,
 } from "lucide-react";
 import {
@@ -53,6 +54,7 @@ import {
   type PersonalActivity,
 } from "./types";
 import "./styles.css";
+import { Community } from "./community";
 import {
   IDLE_OPTIONS, type IdleMinutes, preferenceKey, activityKey, readMinutes,
   readActivity, idleExpired, sessionIdentity, browserStorage, writeValue,
@@ -72,7 +74,8 @@ type Page =
   | "exercises"
   | "plans"
   | "stats"
-  | "personal";
+  | "personal"
+  | "community";
 const nav = [
   { id: "overview", label: "Übersicht", icon: LayoutGrid },
   { id: "personal", label: "Aktivitäten", icon: ListChecks },
@@ -80,6 +83,7 @@ const nav = [
   { id: "exercises", label: "Übungen", icon: Dumbbell },
   { id: "plans", label: "Trainingspläne", icon: ListChecks },
   { id: "stats", label: "Statistiken", icon: ChartNoAxesCombined },
+  { id: "community", label: "Community", icon: Users },
 ] as const;
 const icons = {
   strength: Dumbbell,
@@ -1392,6 +1396,7 @@ const titles: Record<Page, [string, string]> = {
   exercises: ["Übungen", "Verwalte deine persönliche Übungsbibliothek."],
   plans: ["Trainingspläne", "Plane dein nächstes Workout."],
   stats: ["Statistiken", "Verfolge deine Trainingsleistung über die Zeit."],
+  community: ["Community", "Entdecke Profile und vergleiche eure Fortschritte."],
   personal: [
     "Aktivitäten",
     "Erstelle eigene Gewohnheiten und hake sie täglich ab.",
@@ -1625,7 +1630,7 @@ function Dashboard({ user, onLogout, idleMinutes, onIdleChange }: {
               month: "short",
             })}
           </span>
-          <button
+          {page !== "community" && <button
             className="primary top-add"
             onClick={() =>
               page === "personal" ? setDialog({ type: "personal" }) : workout()
@@ -1635,7 +1640,7 @@ function Dashboard({ user, onLogout, idleMinutes, onIdleChange }: {
             <span>
               {page === "personal" ? "Neue Aktivität" : "Training erfassen"}
             </span>
-          </button>
+          </button>}
         </header>
         <main>
           <div className="page-head">
@@ -1687,7 +1692,7 @@ function Dashboard({ user, onLogout, idleMinutes, onIdleChange }: {
               </button>
             </div>
           )}
-          {loading ? (
+          {page === "community" ? <Community user={user} /> : loading ? (
             <div className="panel empty">Aktivitäten werden geladen …</div>
           ) : (
             <>

@@ -1459,3 +1459,68 @@ textarea {
 .idle-setting select { width: 100%; min-width: 0; font-size: 12px; }
 .idle-locked { text-align: center; }
 .idle-locked button { margin-top: 12px; }
+
+/* Community / profiles */
+.community-layout { display:grid; grid-template-columns:minmax(230px,290px) minmax(0,1fr); gap:18px; align-items:start; }
+.community-directory,.community-detail { display:grid; gap:16px; min-width:0; }
+.community-panel { padding:18px; min-width:0; }
+.community-panel h2 { display:flex; align-items:center; gap:8px; font-size:17px; }
+.community-person { display:flex; text-align:left; align-items:center; gap:10px; padding:11px 9px; width:100%; border:1px solid transparent; border-radius:8px; margin:4px 0; min-width:0; }
+.community-person:hover { background:var(--hover); }
+.community-person.chosen { background:#20332d; border-color:#365449; }
+.community-person>span:nth-child(2) { flex:1; min-width:0; display:grid; gap:2px; }
+.community-person strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+.community-person small { color:var(--muted); font-size:11px; }
+.community-person>svg { flex-shrink:0; color:var(--muted); }
+.community-avatar { width:38px; height:38px; flex-shrink:0; border-radius:50%; display:grid; place-items:center; background:#243c35; border:1px solid #3c5a4d; color:#8ce5b2; font-weight:700; }
+.community-search { margin:12px 0; }
+.community-list { display:grid; gap:2px; max-height:430px; overflow:auto; }
+.community-list>p { padding:12px 4px; font-size:13px; }
+.community-privacy p { margin-top:10px; font-size:12px; line-height:1.55; }
+.community-profile-head { display:flex; align-items:center; gap:12px; min-width:0; }
+.community-profile-head>div { flex:1; min-width:0; }
+.community-profile-head h2 { word-break:break-word; }
+.community-profile-head p { display:flex; align-items:center; gap:5px; margin-top:5px; font-size:12px; }
+.community-profile-head .community-avatar { width:48px; height:48px; font-size:18px; }
+.community-form { display:grid; gap:12px; border-top:1px solid var(--line); margin-top:16px; padding-top:16px; }
+.community-form label { display:grid; gap:6px; font-size:13px; }
+.community-form .primary { justify-self:start; }
+.community-notice { color:var(--accent); margin-top:12px; font-size:13px; }
+.community-back { display:flex; align-items:center; gap:6px; justify-self:start; }
+.community-period { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+.community-period label { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; }
+.community-stat-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.community-stat { padding:16px 13px; display:grid; gap:8px; min-width:0; }
+.community-stat .muted { font-size:12px; line-height:1.4; }
+.community-stat strong { font-size:clamp(20px,2.4vw,27px); letter-spacing:-.7px; overflow-wrap:anywhere; }
+.community-stat strong small { font-size:12px; letter-spacing:0; color:var(--muted); font-weight:400; }
+.comparison-key { display:flex; gap:15px; flex-wrap:wrap; margin:10px 0 16px; font-size:12px; }
+.comparison-key span { display:flex; align-items:center; gap:6px; }
+.comparison-key i { width:10px; height:10px; border-radius:3px; }
+.comparison-key .own,.comparison-track .own { background:#55dca0; }
+.comparison-key .other,.comparison-track .other { background:#6ba8fa; }
+.comparison-row { display:grid; gap:7px; border-top:1px solid var(--line); padding:12px 0; }
+.comparison-row>strong { font-size:13px; font-weight:600; }
+.comparison-value { display:grid; grid-template-columns:minmax(0,1fr) 67px; gap:10px; align-items:center; }
+.comparison-track { height:8px; border-radius:4px; background:#25303b; overflow:hidden; }
+.comparison-track i { display:block; height:100%; border-radius:4px; }
+.comparison-value span { text-align:right; font-size:12px; }
+.community-calendar { overflow:auto; max-width:100%; margin-top:12px; }
+.community-calendar table { border-collapse:separate; border-spacing:3px; width:max-content; font-size:11px; }
+.community-calendar th { font-weight:500; color:var(--muted); min-width:25px; padding:4px 2px; text-align:center; }
+.community-calendar th:first-child { position:sticky; left:0; background:var(--panel); text-align:left; min-width:130px; max-width:200px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-right:8px; z-index:1; color:var(--text); }
+.community-calendar td { text-align:center; }
+.community-cell { display:block; width:23px; height:23px; border-radius:4px; background:#26323e; margin:auto; }
+.community-legend { margin-top:12px; display:flex; gap:6px; align-items:center; font-size:11px; }
+.community-legend i { width:12px; height:12px; background:#26323e; border-radius:3px; }
+.community-legend span { margin-left:12px; display:flex; align-items:center; gap:4px; }
+.community-category { display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid var(--line); font-size:13px; }
+.community-category:first-of-type { margin-top:12px; }
+.community-category strong { text-align:right; font-weight:600; }
+@media(max-width:1000px){.community-layout{grid-template-columns:minmax(195px,235px) minmax(0,1fr)}.community-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.community-layout{grid-template-columns:minmax(0,1fr)}.community-list{max-height:180px}.community-privacy{display:none}.community-panel{padding:14px}.community-stat{padding:12px}.community-profile-head .secondary{font-size:12px;white-space:nowrap;padding:8px}.community-category strong{font-size:12px}}
+.community-compare-table { overflow:auto; }
+.community-compare-table table { width:100%; min-width:200px; border-collapse:collapse; font-size:13px; table-layout:fixed; }
+.community-compare-table th,.community-compare-table td { text-align:right; padding:10px 6px; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+.community-compare-table th:first-child { text-align:left; width:50%; font-weight:500; }
+.community-compare-table thead th { color:var(--muted); font-size:12px; }
