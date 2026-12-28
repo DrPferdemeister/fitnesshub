@@ -3,6 +3,7 @@ import { Globe, Lock, Search, Users, RefreshCw, CalendarDays, BarChart3, ArrowLe
 import { supabase } from "./supabase";
 import { dateKey, localDate, kinds, number, type Kind, type User } from "./types";
 
+import type { AppSettings } from "./admin";
 type Profile = { user_id: string; display_name: string; is_public: boolean };
 type Stats = { active_days: number; checkins: number; workouts: number; training_minutes: number };
 type SharedActivity = { id: string; name: string; color: string; checkins: string[] };
@@ -23,7 +24,7 @@ function check(error: { message: string; code?: string } | null) {
   if (error?.code === "42501") throw new Error("Dieses Profil ist privat oder nicht mehr verfügbar.");
   if (error) throw new Error(error.message);
 }
-async function ownProfile(user: User): Promise<Profile> {
+async function ownProfile(user: User): Promise<Profile & { newlyCreated?:boolean }> {
   const c=db();
   const first=await c.from("fh_profiles").select(columns).eq("user_id",user.id).maybeSingle();
   check(first.error);
@@ -35,7 +36,7 @@ async function ownProfile(user: User): Promise<Profile> {
   check(created.error);
   const result=await c.from("fh_profiles").select(columns).eq("user_id",user.id).single();
   check(result.error);
-  return result.data as Profile;
+  return {...result.data as Profile,newlyCreated:true};
 }
 async function listProfiles(search: string): Promise<Profile[]> {
   let q=db().from("fh_profiles").select(columns).eq("is_public",true)
@@ -113,7 +114,7 @@ function Statistics({data,own,other}:{data:Snapshot;own:Snapshot|null;other:bool
     </div>}
   </>;
 }
-export function Community({user}:{user:User}) {
+export function Community({user,settings}:{user:User;settings:AppSettings}) {
   const [profile,setProfile]=useState<Profile|null>(null);
   const [name,setName]=useState("");
   const [visibility,setVisibility]=useState(false);
@@ -124,7 +125,7 @@ export function Community({user}:{user:User}) {
   const [directoryBusy,setDirectoryBusy]=useState(true);
   const [directoryError,setDirectoryError]=useState("");
   const [target,setTarget]=useState(user.id);
-  const [period,setPeriod]=useState(30);
+  const [period,setPeriod]=useState(settings.default_comparison_days);
   const [own,setOwn]=useState<Snapshot|null>(null);
   const [view,setView]=useState<Snapshot|null>(null);
   const [busy,setBusy]=useState(true);
@@ -140,18 +141,19 @@ export function Community({user}:{user:User}) {
   },[period,today]);
   useEffect(()=>{
     let live=true;
-    ownProfile(user).then(p=>{if(live){setProfile(p);setName(p.display_name);setVisibility(p.is_public)}})
+    ownProfile(user).then(p=>{if(live){setProfile(p);setName(p.display_name);setVisibility(p.newlyCreated&&settings.default_profile_visibility==="public"?true:p.is_public);if(p.newlyCreated&&settings.default_profile_visibility==="public")setEditing(true)}})
       .catch(e=>{if(live){setError((e as Error).message);setBusy(false)}});
     return()=>{live=false};
   },[user.id]);
   useEffect(()=>{
     let live=true;
+    if(!settings.community_enabled){setDirectory([]);setDirectoryBusy(false);if(target!==user.id){setTarget(user.id);setView(null);}return;}
     setDirectoryBusy(true);setDirectoryError("");
     const timeout=window.setTimeout(()=>{listProfiles(search).then(p=>{if(live)setDirectory(p.filter(x=>x.user_id!==user.id))})
       .catch(e=>{if(live){setDirectory([]);setDirectoryError((e as Error).message)}})
       .finally(()=>{if(live)setDirectoryBusy(false)})},200);
     return()=>{live=false;clearTimeout(timeout)};
-  },[search,user.id,generation]);
+  },[search,user.id,generation,settings.community_enabled]);
   useEffect(()=>{
     if(!profile)return;
     let live=true;
@@ -185,7 +187,7 @@ export function Community({user}:{user:User}) {
   return <div className="community-layout">
     <aside className="community-directory">
       <div className="panel community-panel">
-        <h2><Users size={18}/> Profile</h2>
+        <h2><Users size={18}/> Profile</h2>{!settings.community_enabled&&<p className="muted">Community ist derzeit deaktiviert.</p>}
         <button className={"community-person "+(target===user.id?"chosen":"")} onClick={()=>target!==user.id&&select(user.id)}>
           {profile?<Avatar profile={profile}/>:<span className="community-avatar">{initials(user.name)}</span>}
           <span><strong>Mein Profil</strong><small>{profile?.is_public?"Öffentlich":"Privat"}</small></span>
@@ -218,7 +220,7 @@ export function Community({user}:{user:User}) {
       </div>}
       {target!==user.id&&<button className="link community-back" onClick={()=>select(user.id)}><ArrowLeft size={16}/> Mein Profil</button>}
       <div className="community-period"><label>Zeitraum <select aria-label="Vergleichszeitraum" value={period} onChange={e=>setPeriod(Number(e.target.value))}><option value={7}>7 Tage</option><option value={30}>30 Tage</option><option value={90}>90 Tage</option></select></label><button className="secondary" aria-label="Profile aktualisieren" onClick={()=>setGeneration(n=>n+1)}><RefreshCw size={16}/> Aktualisieren</button></div>
-      {busy?<div className="panel empty">Profil wird geladen …</div>:error?<div className="panel community-panel"><p className="error" role="alert">{error}</p><button className="secondary" onClick={()=>{if(!profile){ownProfile(user).then(p=>{setProfile(p);setName(p.display_name);setVisibility(p.is_public)}).catch(e=>setError((e as Error).message))}else setGeneration(n=>n+1)}}>Erneut versuchen</button></div>:view&&<>
+      {busy?<div className="panel empty">Profil wird geladen …</div>:error?<div className="panel community-panel"><p className="error" role="alert">{error}</p><button className="secondary" onClick={()=>{if(!profile){ownProfile(user).then(p=>{setProfile(p);setName(p.display_name);setVisibility(p.is_public)}).catch(e=>setError((e as Error).message))}else setGeneration(n=>n+1)}}>Erneut versuchen</button></div>:view&&(settings.community_enabled||target===user.id)&&<>
         {target!==user.id&&<div className="panel community-panel community-profile-head"><Avatar profile={view.profile}/><div><h2>{view.profile.display_name}</h2><p className="muted"><Globe size={14}/> Öffentliches Profil</p></div></div>}
         <Statistics data={view} own={own} other={target!==user.id}/>
         {target!==user.id&&own&&<ActivityComparison own={own} other={view}/>}

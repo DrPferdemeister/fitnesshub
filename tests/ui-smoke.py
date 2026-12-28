@@ -11,6 +11,7 @@ def token(session_id):
     return b64({"alg":"HS256","typ":"JWT"})+"."+b64({"sub":UID,"aud":"authenticated","role":"authenticated","session_id":session_id,"exp":int(time.time())+3600})+".mock"
 auth_session=["mock-session-0"]
 OTHER="22222222-2222-4222-8222-222222222222"
+application_settings={"default_profile_visibility":"private","community_enabled":True,"registration_enabled":True,"default_comparison_days":30,"announcement":""}
 profiles=[{"user_id":OTHER,"display_name":"Bea","is_public":True}]
 records={"fh_workouts":[],"fh_exercises":[{"id":"e1","name":"Bankdrücken","muscle":"Brust"}],"fh_plans":[],"fh_personal_activities":[],"fh_checkins":[]}
 with sync_playwright() as p:
@@ -32,6 +33,13 @@ with sync_playwright() as p:
             return respond({"access_token":token(auth_session[0]),"token_type":"bearer","expires_in":3600,"refresh_token":"mock-refresh","user":USER})
         if path=="/auth/v1/user":return respond(USER)
         if path=="/auth/v1/logout":return respond(None,204)
+        if path=="/rest/v1/fh_app_settings":return respond(application_settings)
+        if path=="/rest/v1/rpc/fh_is_admin":return respond(True)
+        if path=="/rest/v1/rpc/fh_admin_dashboard":return respond({"users_total":2,"public_total":1,"admins_total":1,"matching":2,"users":[{"id":UID,"email":USER["email"],"display_name":"Alex","created_at":USER["created_at"],"last_sign_in_at":None,"is_public":False,"is_admin":True}],"logs":[],"auth_logs":[]})
+        if path=="/rest/v1/rpc/fh_admin_save_settings":
+            b=req.post_data_json
+            application_settings.update(default_profile_visibility=b["visibility"],community_enabled=b["community"],registration_enabled=b["registration"],default_comparison_days=b["comparison_days"],announcement=b["banner"])
+            return respond(None,204)
         if path=="/rest/v1/rpc/fh_profile_snapshot":
             body=req.post_data_json; uid=body["target_user"]
             profile=next((x for x in profiles if x["user_id"]==uid and (uid==UID or x["is_public"])),None)
@@ -145,6 +153,16 @@ with sync_playwright() as p:
     page.get_by_role("button",name="Profil speichern").click()
     page.get_by_text("Dein Profil ist jetzt privat.").wait_for()
     assert next(x for x in profiles if x["user_id"]==UID)["is_public"] is False
+    page.get_by_role("button",name="Administration",exact=True).click()
+    page.get_by_role("heading",name="Globale Einstellungen").wait_for()
+    page.get_by_label("Standard-Vergleichszeitraum").select_option("7")
+    page.get_by_role("button",name="Einstellungen speichern").click()
+    page.get_by_text("Einstellungen gespeichert.",exact=True).wait_for()
+    assert application_settings["default_comparison_days"]==7
+    page.get_by_role("button",name="Benutzer",exact=True).click()
+    page.get_by_text(USER["email"],exact=True).wait_for()
+    page.get_by_role("button",name="Protokolle",exact=True).click()
+    page.get_by_role("heading",name="Protokolle",exact=True).wait_for()
     page.get_by_role("button",name="Übersicht",exact=True).click()
     page.get_by_role("heading",name="Aktivitätskalender").wait_for()
     page.reload()

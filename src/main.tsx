@@ -55,6 +55,8 @@ import {
 } from "./types";
 import "./styles.css";
 import { Community } from "./community";
+import { Admin, defaults, type AppSettings } from "./admin";
+import { ShieldCheck } from "lucide-react";
 import {
   IDLE_OPTIONS, type IdleMinutes, preferenceKey, activityKey, readMinutes,
   readActivity, idleExpired, sessionIdentity, browserStorage, writeValue,
@@ -75,7 +77,8 @@ type Page =
   | "plans"
   | "stats"
   | "personal"
-  | "community";
+  | "community"
+  | "admin";
 const nav = [
   { id: "overview", label: "Übersicht", icon: LayoutGrid },
   { id: "personal", label: "Aktivitäten", icon: ListChecks },
@@ -84,6 +87,7 @@ const nav = [
   { id: "plans", label: "Trainingspläne", icon: ListChecks },
   { id: "stats", label: "Statistiken", icon: ChartNoAxesCombined },
   { id: "community", label: "Community", icon: Users },
+  { id: "admin", label: "Administration", icon: ShieldCheck },
 ] as const;
 const icons = {
   strength: Dumbbell,
@@ -164,9 +168,8 @@ function Modal({
     </div>
   );
 }
-function Auth({ onLogin, idleNotice = false }: { onLogin: (u: User) => void; idleNotice?: boolean }) {
+function Auth({ onLogin, idleNotice = false, settings }: { settings: AppSettings; onLogin: (u: User) => void; idleNotice?: boolean }) {
   const [register, setRegister] = useState(false),
-    [allowed] = useState(allowRegistration),
     [notice, setNotice] = useState(() => {
       const p = new URLSearchParams(location.search);
       return p.has("code") || p.has("error")
@@ -178,6 +181,8 @@ function Auth({ onLogin, idleNotice = false }: { onLogin: (u: User) => void; idl
     [password, setPassword] = useState(""),
     [err, setErr] = useState(""),
     [busy, setBusy] = useState(false);
+  const allowed = allowRegistration && settings.registration_enabled;
+  useEffect(()=>{if(!allowed)setRegister(false)},[allowed]);
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -1396,13 +1401,15 @@ const titles: Record<Page, [string, string]> = {
   exercises: ["Übungen", "Verwalte deine persönliche Übungsbibliothek."],
   plans: ["Trainingspläne", "Plane dein nächstes Workout."],
   stats: ["Statistiken", "Verfolge deine Trainingsleistung über die Zeit."],
+  admin: ["Administration", "Verwalte FitnessHub und seine globalen Einstellungen."],
   community: ["Community", "Entdecke Profile und vergleiche eure Fortschritte."],
   personal: [
     "Aktivitäten",
     "Erstelle eigene Gewohnheiten und hake sie täglich ab.",
   ],
 };
-function Dashboard({ user, onLogout, idleMinutes, onIdleChange }: {
+function Dashboard({ user, onLogout, idleMinutes, onIdleChange, settings, refreshSettings }: {
+  settings: AppSettings; refreshSettings: () => void;
   user: User; onLogout: () => void; idleMinutes: IdleMinutes;
   onIdleChange: (minutes: IdleMinutes) => void;
 }) {
@@ -1426,6 +1433,8 @@ function Dashboard({ user, onLogout, idleMinutes, onIdleChange }: {
       title: string;
     } | null>(null),
     [deleting, setDeleting] = useState(false);
+  const [isAdmin,setIsAdmin]=useState(false);
+  useEffect(()=>{let live=true;const check=()=>{void supabase?.rpc("fh_is_admin").then(({data,error})=>{if(live)setIsAdmin(!error&&data===true)})};check();window.addEventListener("focus",check);const timer=window.setInterval(check,30000);return()=>{live=false;window.removeEventListener("focus",check);clearInterval(timer)}},[user.id]);
   const load = async () => {
     setLoading(true);
     setError("");
@@ -1559,7 +1568,7 @@ function Dashboard({ user, onLogout, idleMinutes, onIdleChange }: {
         <Logo />
         <div className="nav-section">WORKSPACE</div>
         <nav>
-          {nav.map((n) => (
+          {nav.filter(n=>n.id!=="admin"||isAdmin).map((n) => (
             <button
               key={n.id}
               className={"nav-link " + (page === n.id ? "active" : "")}
@@ -1630,7 +1639,7 @@ function Dashboard({ user, onLogout, idleMinutes, onIdleChange }: {
               month: "short",
             })}
           </span>
-          {page !== "community" && <button
+          {page !== "community" && page !== "admin" && <button
             className="primary top-add"
             onClick={() =>
               page === "personal" ? setDialog({ type: "personal" }) : workout()
@@ -1692,7 +1701,8 @@ function Dashboard({ user, onLogout, idleMinutes, onIdleChange }: {
               </button>
             </div>
           )}
-          {page === "community" ? <Community user={user} /> : loading ? (
+          {settings.announcement && <div className="panel admin-announcement" role="status">{settings.announcement}</div>}
+          {page === "admin" ? (isAdmin ? <Admin userId={user.id} settings={settings} onChanged={refreshSettings}/> : <div className="panel empty">Kein Administratorzugriff.</div>) : page === "community" ? <Community user={user} settings={settings} /> : loading ? (
             <div className="panel empty">Aktivitäten werden geladen …</div>
           ) : (
             <>
@@ -2163,7 +2173,8 @@ function Dashboard({ user, onLogout, idleMinutes, onIdleChange }: {
     </div>
   );
 }
-function SessionWorkspace({ user, sessionId, onLogout, onIdleLogout }: {
+function SessionWorkspace({ user, sessionId, onLogout, onIdleLogout, settings, refreshSettings }: {
+  settings: AppSettings; refreshSettings: () => void;
   user: User; sessionId: string; onLogout: () => void; onIdleLogout: () => void;
 }) {
   const storage = browserStorage();
@@ -2257,7 +2268,7 @@ function SessionWorkspace({ user, sessionId, onLogout, onIdleLogout }: {
       </div>
     </div>
   ) : (
-    <Dashboard user={user} onLogout={onLogout} idleMinutes={minutes} onIdleChange={changeMinutes} />
+    <Dashboard settings={settings} refreshSettings={refreshSettings} user={user} onLogout={onLogout} idleMinutes={minutes} onIdleChange={changeMinutes} />
   );
 }
 function App() {
@@ -2284,6 +2295,9 @@ function App() {
       window.removeEventListener("session-expired", expired);
     };
   }, []);
+  const [settings,setSettings]=useState<AppSettings>(defaults);
+  const refreshSettings=()=>{void supabase?.from("fh_app_settings").select("default_profile_visibility,community_enabled,registration_enabled,default_comparison_days,announcement").eq("id",1).single().then(({data,error})=>{if(!error&&data)setSettings(old=>JSON.stringify(old)===JSON.stringify(data)?old:data as AppSettings)})};
+  useEffect(()=>{refreshSettings();window.addEventListener("focus",refreshSettings);const timer=window.setInterval(refreshSettings,30000);return()=>{window.removeEventListener("focus",refreshSettings);clearInterval(timer)}},[]);
   if (!configured)
     return (
       <div className="loading">
@@ -2303,11 +2317,11 @@ function App() {
       <span>Wird geladen …</span>
     </div>
   ) : user ? (
-    <SessionWorkspace key={sessionId || user.id} user={user} sessionId={sessionId || user.id}
+    <SessionWorkspace settings={settings} refreshSettings={refreshSettings} key={sessionId || user.id} user={user} sessionId={sessionId || user.id}
       onLogout={() => setUser(null)}
       onIdleLogout={() => { setIdleNotice(true); setUser(null); }} />
   ) : (
-    <Auth key={String(idleNotice)} idleNotice={idleNotice} onLogin={(u) => { setIdleNotice(false); setUser(u); }} />
+    <Auth settings={settings} key={String(idleNotice)} idleNotice={idleNotice} onLogin={(u) => { setIdleNotice(false); setUser(u); }} />
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
