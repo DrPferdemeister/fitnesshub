@@ -36,7 +36,25 @@ export default defineConfig(({ mode }) => {
       );
   }
   return {
-    plugins: [react()],
+    plugins: [
+      react(),
+      {
+        name: "fitnesshub-content-security-policy",
+        apply: "build",
+        transformIndexHtml() {
+          const connect = projectUrl ? " " + new URL(projectUrl).origin : "";
+          const policy = [
+            "default-src 'none'", "script-src 'self'",
+            // Existing dynamic visual styles use style attributes, not inline scripts.
+            "style-src 'self' 'unsafe-inline'", "style-src-elem 'self'",
+            "img-src 'self' data:", "font-src 'self'", "connect-src 'self'" + connect,
+            "worker-src 'self'", "manifest-src 'self'", "object-src 'none'",
+            "base-uri 'none'", "form-action 'self'", "frame-src 'none'",
+          ].join("; ");
+          return [{ tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: policy }, injectTo: "head-prepend" }];
+        },
+      },
+    ],
     base,
     build: {
       rollupOptions: {

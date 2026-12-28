@@ -7,7 +7,9 @@ from playwright.sync_api import sync_playwright,expect
 UID="11111111-1111-4111-8111-111111111111"
 USER={"id":UID,"aud":"authenticated","role":"authenticated","email":"demo@example.test","user_metadata":{"name":"Alex"},"app_metadata":{"provider":"email"},"created_at":"2026-01-01T00:00:00Z"}
 def b64(obj):return base64.urlsafe_b64encode(json.dumps(obj).encode()).decode().rstrip("=")
-TOKEN=b64({"alg":"HS256","typ":"JWT"})+"."+b64({"sub":UID,"aud":"authenticated","role":"authenticated","exp":int(time.time())+3600})+".mock"
+def token(session_id):
+    return b64({"alg":"HS256","typ":"JWT"})+"."+b64({"sub":UID,"aud":"authenticated","role":"authenticated","session_id":session_id,"exp":int(time.time())+3600})+".mock"
+auth_session=["mock-session-0"]
 records={"fh_workouts":[],"fh_exercises":[{"id":"e1","name":"Bankdrücken","muscle":"Brust"}],"fh_plans":[],"fh_personal_activities":[],"fh_checkins":[]}
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"),headless=True,args=["--no-sandbox","--disable-gpu"])
@@ -23,7 +25,9 @@ with sync_playwright() as p:
         if method=="OPTIONS":return respond(None,204)
         if path=="/auth/v1/signup":return respond(USER)
         if path=="/auth/v1/token":
-            return respond({"access_token":TOKEN,"token_type":"bearer","expires_in":3600,"refresh_token":"mock-refresh","user":USER})
+            if params.get("grant_type") == ["password"]:
+                auth_session[0]="mock-session-"+str(int(auth_session[0].rsplit("-",1)[1])+1)
+            return respond({"access_token":token(auth_session[0]),"token_type":"bearer","expires_in":3600,"refresh_token":"mock-refresh","user":USER})
         if path=="/auth/v1/user":return respond(USER)
         if path=="/auth/v1/logout":return respond(None,204)
         name=path.rsplit("/",1)[-1]
@@ -57,8 +61,14 @@ with sync_playwright() as p:
             return respond(selected[0] if single else selected)
         return respond({"message":"Mock method not supported"},400)
     page.route("https://demo.supabase.co/**",route)
+    page.clock.install()
     page.goto(os.environ.get("APP_URL","http://127.0.0.1:4173/fitnesshub/"))
     page.get_by_role("heading",name="Willkommen zurück").wait_for()
+    policy=page.locator('meta[http-equiv="Content-Security-Policy"]').get_attribute("content")
+    assert "script-src 'self'" in policy and "connect-src 'self' https://demo.supabase.co" in policy
+    assert "unsafe-eval" not in policy
+    page.evaluate("""() => { const s=document.createElement('script'); s.textContent='window.cspProbe=1'; document.body.appendChild(s); }""")
+    assert page.evaluate("window.cspProbe === undefined"), "CSP did not block inline script"
     page.get_by_role("button",name="Neu hier? Konto erstellen").click()
     page.get_by_label("Name",exact=True).fill("Alex")
     page.get_by_label("E-Mail",exact=True).fill(USER["email"])
@@ -101,8 +111,34 @@ with sync_playwright() as p:
     page.wait_for_timeout(300)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.get_by_role("button",name="Menü öffnen").click()
+    idle=page.get_by_label("Automatische Abmeldung")
+    expect(idle).to_have_value("30")
+    idle.select_option("15")
+    page.reload()
+    page.get_by_role("heading",name="Aktivitätskalender").wait_for()
+    page.get_by_role("button",name="Menü öffnen").click()
+    idle=page.get_by_label("Automatische Abmeldung")
+    expect(idle).to_have_value("15")
+    idle.select_option("0")
+    page.clock.fast_forward(16*60*1000)
+    expect(idle).to_have_value("0")
+    idle.select_option("15")
+    page.clock.fast_forward(14*60*1000)
+    expect(idle).to_have_value("15")
+    # Real pointer/keyboard activity restarts the idle period.
+    page.get_by_role("button",name="Übersicht",exact=True).click()
+    page.clock.fast_forward(14*60*1000)
+    page.get_by_role("heading",name="Aktivitätskalender").wait_for()
+    page.clock.fast_forward(2*60*1000)
+    page.get_by_role("heading",name="Willkommen zurück").wait_for()
+    page.get_by_text("Du wurdest wegen Inaktivität abgemeldet.",exact=False).wait_for()
+    page.get_by_label("E-Mail",exact=True).fill(USER["email"])
+    page.get_by_label("Passwort",exact=True).fill("example-password")
+    page.get_by_role("button",name="Anmelden",exact=True).click()
+    page.get_by_role("heading",name="Aktivitätskalender").wait_for()
+    page.get_by_role("button",name="Menü öffnen").click()
     page.get_by_title("Abmelden").click()
     page.get_by_role("heading",name="Willkommen zurück").wait_for()
     assert not errors,errors
-    print("Mocked Supabase UI passed: registration confirmation, login, activities, check-ins, workout, plans, reload, mobile, logout.")
+    print("Mocked Supabase UI passed: registration confirmation, login, activities, check-ins, workout, plans, reload, mobile, CSP and idle logout.")
     browser.close()

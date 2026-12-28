@@ -16,7 +16,7 @@ FitnessHub 2.0 mit unverändertem React-Dashboard, Dark Mode, persönlichen Akti
 - Eigene Aktivitäten: erstellen, bearbeiten, löschen, Farbe wählen, erledigte Tage an- und abwählen.
 - Krafttraining (Sätze, Gewicht, Wiederholungen), Cardio, andere Trainings, Suche, Filter, Übungen und Trainingspläne.
 - Statistiken, Trainingszeit, Streaks, Volumen, persönliche Bestwerte.
-- Registrierung, Bestätigung per E-Mail, Anmeldung und Abmeldung über Supabase Auth.
+- Registrierung, optionale Bestätigung per E-Mail, Anmeldung und Abmeldung über Supabase Auth.
 - Installierbare PWA auch unter dem Repository-Unterpfad von GitHub Pages. Keine Offline-Synchronisation: private Daten werden nicht im Service-Worker-Cache gespeichert.
 - RLS/SQL-Datenbankmigration, automatisierte PostgreSQL-Sicherheitstests und GitHub-Actions-Workflow.
 
@@ -137,6 +137,16 @@ HTTPS ist für Service Worker und Auth wichtig (localhost gilt in Browsern als E
 Supabase Auth verwaltet Konten und Passwörter in `auth.users`. Es gibt keine eigene Passworttabelle. Die Benutzer-ID jeder privaten Zeile wird aus `auth.uid()` abgeleitet. Die RLS-Policies prüfen dieselbe ID pro Operation, einschließlich neuer Werte bei Updates. Unangemeldete Clients haben keine Tabellenrechte. Das kombinierte Fremdschlüsselpaar (Aktivitäts-ID und Benutzer-ID) schützt das Anlegen von Häkchen für fremde Aktivitäten, selbst wenn deren ID erraten wird. Ein eindeutiger Primärschlüssel verhindert doppelte Häkchen. Die Datenbank beschränkt Farben, Textlängen, Sätze, Gewicht, Wiederholungen, Dauer und Datumswerte.
 
 Der öffentliche API-Key ist keine Autorisierungsentscheidung. Supabase prüft die Benutzer-JWTs und RLS bei jeder Anfrage; selbst direkte Data-API-Anfragen dürfen ausschließlich eigene Zeilen bearbeiten. Es gibt keine geheimen Browser-Schlüssel und keine Service-Role-Logik. Für den personalisierten Login speichert das SDK Session-Tokens browserlokal; bei gemeinsam genutzten Geräten abmelden. Wenn du später Skripte oder externe Abhängigkeiten hinzufügst, beachte XSS-Schutz; keine untrusted HTML-Ausgabe und keine unnötigen Drittanbieter-Skripte.
+
+### Session-Sicherheit und automatische Abmeldung
+
+- Standard: **30 Minuten Inaktivität**, pro Gerät und Benutzer auf 15/30/60 Minuten oder Aus einstellbar. Die Einstellung findest du in der Seitenleiste über dem Profil.
+- Maus-, Touch- und Tastaturinteraktionen setzen den Timer zurück. Der Zeitpunkt wird pro Supabase-Session lokal gespeichert und zwischen Tabs synchronisiert. Beim erneuten Öffnen wird eine bereits abgelaufene Sitzung sofort gesperrt.
+- Beim Ablauf blendet FitnessHub private Inhalte aus und ruft Supabase `signOut({ scope: "local" })` auf. Bei einem Fehler bleiben Inhalte gesperrt; die Abmeldung kann erneut versucht werden. Andere Geräte bleiben angemeldet.
+- Dies ist eine clientseitige Komfort-/Schutzmaßnahme, keine serverseitig erzwungene Session-Laufzeit. Ein entwendeter Access Token kann bis zu seiner JWT-Ablaufzeit gültig bleiben. Einstellungen und Zeitstempel im Browser können nicht als Autorisierung dienen; RLS bleibt maßgeblich.
+- Der Produktionsbuild enthält eine Content Security Policy als HTML-Meta-Element. JavaScript darf nur vom eigenen Origin geladen werden; API-Verbindungen nur zum konfigurierten Supabase-Origin und zum eigenen Origin. Inline-Skripte, fremde Frames und Plugins sind verboten. Inline-Style-Attribute bleiben für dynamische Diagramme erlaubt. GitHub Pages erlaubt keine frei definierbaren HTTP-Header; `frame-ancestors` kann daher nicht über diese Meta-CSP erzwungen werden. Lokaler Vite-Devserver bleibt ohne CSP für HMR.
+- Für das aktuelle private Projekt ist die E-Mail-Bestätigung auf Wunsch deaktiviert. Neue Konten können sich sofort anmelden; die E-Mail-Eigentümerschaft ist damit nicht überprüft. Für öffentliche Nutzung empfehlen wir Bestätigung mit SMTP. Die Datenbank-RLS wird dadurch nicht geändert.
+
 
 ## 7. Prüfstatus und Abnahme
 

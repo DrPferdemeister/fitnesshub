@@ -54,6 +54,10 @@ import {
 } from "./types";
 import "./styles.css";
 import {
+  IDLE_OPTIONS, type IdleMinutes, preferenceKey, activityKey, readMinutes,
+  readActivity, idleExpired, sessionIdentity, browserStorage, writeValue,
+} from "./session-idle";
+import {
   api,
   supabase,
   configured,
@@ -156,14 +160,14 @@ function Modal({
     </div>
   );
 }
-function Auth({ onLogin }: { onLogin: (u: User) => void }) {
+function Auth({ onLogin, idleNotice = false }: { onLogin: (u: User) => void; idleNotice?: boolean }) {
   const [register, setRegister] = useState(false),
     [allowed] = useState(allowRegistration),
     [notice, setNotice] = useState(() => {
       const p = new URLSearchParams(location.search);
       return p.has("code") || p.has("error")
         ? "Wenn die E-Mail bereits bestätigt wurde, melde dich mit deinem Passwort an. Bestätigungslinks möglichst im selben Browser öffnen."
-        : "";
+        : idleNotice ? "Du wurdest wegen Inaktivität abgemeldet. Melde dich erneut an." : "";
     }),
     [name, setName] = useState(""),
     [email, setEmail] = useState(""),
@@ -1393,7 +1397,10 @@ const titles: Record<Page, [string, string]> = {
     "Erstelle eigene Gewohnheiten und hake sie täglich ab.",
   ],
 };
-function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
+function Dashboard({ user, onLogout, idleMinutes, onIdleChange }: {
+  user: User; onLogout: () => void; idleMinutes: IdleMinutes;
+  onIdleChange: (minutes: IdleMinutes) => void;
+}) {
   const [page, setPage] = useState<Page>(getPage),
     [activities, setActivities] = useState<Activity[]>([]),
     [personal, setPersonal] = useState<PersonalActivity[]>([]),
@@ -1563,6 +1570,15 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
           <div className="side-summary">
             <span className="status-dot" /> Persönlicher Workspace
           </div>
+          <label className="idle-setting">
+            <span><Clock size={15} /> Automatisch abmelden</span>
+            <select aria-label="Automatische Abmeldung" value={idleMinutes}
+              onChange={(e) => onIdleChange(Number(e.target.value) as IdleMinutes)}>
+              {IDLE_OPTIONS.map((minutes) => (
+                <option key={minutes} value={minutes}>{minutes ? minutes + " Minuten Inaktivität" : "Aus"}</option>
+              ))}
+            </select>
+          </label>
           <button
             className="profile"
             onClick={async () => {
@@ -2142,8 +2158,107 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
     </div>
   );
 }
+function SessionWorkspace({ user, sessionId, onLogout, onIdleLogout }: {
+  user: User; sessionId: string; onLogout: () => void; onIdleLogout: () => void;
+}) {
+  const storage = browserStorage();
+  const [minutes, setMinutes] = useState<IdleMinutes>(() => readMinutes(user.id, storage));
+  const timeout = useRef(minutes);
+  const last = useRef(readActivity(sessionId, Date.now(), storage));
+  const [locked, setLocked] = useState(() => idleExpired(minutes, last.current, Date.now()));
+  const expired = useRef(locked);
+  const requested = useRef(false);
+  const [logoutError, setLogoutError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const logout = async () => {
+    if (requested.current) return;
+    requested.current = true;
+    setBusy(true);
+    setLogoutError("");
+    try {
+      await api("/logout", "POST");
+      onIdleLogout();
+    } catch (e) {
+      // Keep private data hidden even if the network is down or revocation fails.
+      requested.current = false;
+      setLogoutError("Abmeldung noch nicht abgeschlossen. Stelle eine Internetverbindung her und versuche es erneut.");
+    } finally { setBusy(false); }
+  };
+  useEffect(() => {
+    const check = () => {
+      if (expired.current) return;
+      const now = Date.now();
+      last.current = Math.max(last.current, readActivity(sessionId, now, storage));
+      if (idleExpired(timeout.current, last.current, now)) {
+        expired.current = true;
+        setLocked(true);
+      }
+    };
+    const activity = (event: Event) => {
+      if (!event.isTrusted || document.visibilityState !== "visible") return;
+      check(); // A late interaction must not revive an expired session.
+      if (expired.current) return;
+      const now = Date.now();
+      if (now - last.current >= 1000) {
+        last.current = now;
+        writeValue(activityKey(sessionId), String(now), storage);
+      }
+    };
+    const sync = (event: StorageEvent) => {
+      if (event.key === preferenceKey(user.id)) {
+        const next = readMinutes(user.id, storage);
+        timeout.current = next;
+        setMinutes(next);
+      }
+      check();
+    };
+    const events = ["pointerdown", "pointermove", "keydown", "touchstart", "wheel"];
+    events.forEach((name) => window.addEventListener(name, activity, { passive: true }));
+    window.addEventListener("storage", sync);
+    window.addEventListener("focus", check);
+    window.addEventListener("pageshow", check);
+    document.addEventListener("visibilitychange", check);
+    const interval = window.setInterval(check, 1000);
+    check();
+    return () => {
+      window.clearInterval(interval);
+      events.forEach((name) => window.removeEventListener(name, activity));
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("focus", check);
+      window.removeEventListener("pageshow", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [sessionId, user.id]);
+  useEffect(() => {
+    if (locked) void logout();
+  }, [locked]);
+  const changeMinutes = (next: IdleMinutes) => {
+    if (!IDLE_OPTIONS.includes(next) || expired.current) return;
+    const now = Date.now();
+    // Changing the setting is a deliberate user action and starts a new idle period.
+    timeout.current = next;
+    last.current = now;
+    writeValue(activityKey(sessionId), String(now), storage);
+    writeValue(preferenceKey(user.id), String(next), storage);
+    setMinutes(next);
+  };
+  return locked ? (
+    <div className="loading">
+      <Logo />
+      <div className="panel idle-locked">
+        <h2>Sitzung wegen Inaktivität beendet</h2>
+        <p className="muted">{logoutError || "Deine persönlichen Daten wurden ausgeblendet. Du wirst abgemeldet."}</p>
+        {logoutError && <button className="primary" disabled={busy} onClick={() => void logout()}>Abmeldung erneut versuchen</button>}
+      </div>
+    </div>
+  ) : (
+    <Dashboard user={user} onLogout={onLogout} idleMinutes={minutes} onIdleChange={changeMinutes} />
+  );
+}
 function App() {
   const [user, setUser] = useState<User | null>(null),
+    [sessionId, setSessionId] = useState(""),
+    [idleNotice, setIdleNotice] = useState(false),
     [ready, setReady] = useState(false);
   useEffect(() => {
     if (!supabase) {
@@ -2154,6 +2269,7 @@ function App() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(sessionUser(session));
+      setSessionId(session ? sessionIdentity(session.access_token, session.user.id) : "");
       setReady(true);
     });
     const expired = () => setUser(null);
@@ -2182,9 +2298,11 @@ function App() {
       <span>Wird geladen …</span>
     </div>
   ) : user ? (
-    <Dashboard key={user.id} user={user} onLogout={() => setUser(null)} />
+    <SessionWorkspace key={sessionId || user.id} user={user} sessionId={sessionId || user.id}
+      onLogout={() => setUser(null)}
+      onIdleLogout={() => { setIdleNotice(true); setUser(null); }} />
   ) : (
-    <Auth onLogin={setUser} />
+    <Auth key={String(idleNotice)} idleNotice={idleNotice} onLogin={(u) => { setIdleNotice(false); setUser(u); }} />
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

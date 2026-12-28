@@ -1447,3 +1447,15 @@ textarea {
   margin-top: 9px;
   overflow-wrap: anywhere;
 }
+
+.idle-setting {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  color: var(--muted, #929ca9);
+  font-size: 12px;
+}
+.idle-setting > span { display: flex; gap: 6px; align-items: center; }
+.idle-setting select { width: 100%; min-width: 0; font-size: 12px; }
+.idle-locked { text-align: center; }
+.idle-locked button { margin-top: 12px; }
