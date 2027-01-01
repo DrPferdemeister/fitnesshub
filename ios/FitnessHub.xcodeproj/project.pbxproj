@@ -1,0 +1,49 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 56;
+ objects = {
+  A09D07D2B797DE01DB1DF401 /* FitnessHubApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FitnessHubApp.swift"; sourceTree = "<group>"; };
+  0D8A5B2820BBC8E9DD80858C /* FitnessHubApp.swift in Build */ = {isa = PBXBuildFile; fileRef = A09D07D2B797DE01DB1DF401; };
+  405C7627A26E2F514D5BB301 /* Models/Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/Models.swift"; sourceTree = "<group>"; };
+  DD8FAF5575F11240D71C8773 /* Models/Models.swift in Build */ = {isa = PBXBuildFile; fileRef = 405C7627A26E2F514D5BB301; };
+  E7D7250A735CA7FBD713619D /* Services/SupabaseService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Services/SupabaseService.swift"; sourceTree = "<group>"; };
+  52C9F0BA9BDD26E4C2D18154 /* Services/SupabaseService.swift in Build */ = {isa = PBXBuildFile; fileRef = E7D7250A735CA7FBD713619D; };
+  C300603DEC27FE2425D418AB /* ViewModels/AppSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ViewModels/AppSession.swift"; sourceTree = "<group>"; };
+  392EC64777D285E685034C86 /* ViewModels/AppSession.swift in Build */ = {isa = PBXBuildFile; fileRef = C300603DEC27FE2425D418AB; };
+  AA475E9A24881FDACDF20C73 /* ViewModels/DashboardModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ViewModels/DashboardModel.swift"; sourceTree = "<group>"; };
+  1D80DA27630620618FC869F4 /* ViewModels/DashboardModel.swift in Build */ = {isa = PBXBuildFile; fileRef = AA475E9A24881FDACDF20C73; };
+  31C92B3461252CBA019660D9 /* Views/ActivityEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/ActivityEditor.swift"; sourceTree = "<group>"; };
+  3DD975F6B3D1C66677B74E3C /* Views/ActivityEditor.swift in Build */ = {isa = PBXBuildFile; fileRef = 31C92B3461252CBA019660D9; };
+  D959A509F752D1DE00FF9009 /* Views/DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/DashboardView.swift"; sourceTree = "<group>"; };
+  3CBB6020B2CB62789D13D129 /* Views/DashboardView.swift in Build */ = {isa = PBXBuildFile; fileRef = D959A509F752D1DE00FF9009; };
+  7B96F356722871BCF8935AEA /* Views/LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/LoginView.swift"; sourceTree = "<group>"; };
+  FB6FE59235F06AE63F944D79 /* Views/LoginView.swift in Build */ = {isa = PBXBuildFile; fileRef = 7B96F356722871BCF8935AEA; };
+  670610DB5AEFDF13F470682C /* Views/Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/Theme.swift"; sourceTree = "<group>"; };
+  FE91CBF51A80F1EA842CA355 /* Views/Theme.swift in Build */ = {isa = PBXBuildFile; fileRef = 670610DB5AEFDF13F470682C; };
+  82D84B1FF36F578C9AB394EC /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
+  6FE0BBEC37407380D400F491 /* Assets.xcassets in Build */ = {isa = PBXBuildFile; fileRef = 82D84B1FF36F578C9AB394EC; };
+  C083CE73B3E404CF027BFE25 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+  414D458A4445833FCC3E9669 /* PrivacyInfo.xcprivacy in Build */ = {isa = PBXBuildFile; fileRef = C083CE73B3E404CF027BFE25; };
+  A8792157CB4F27FB949C035F /* product */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FitnessHub.app; sourceTree = BUILT_PRODUCTS_DIR; };
+  5652941471EEF5B25819CDC3 /* appGroup */ = {isa = PBXGroup; children = (A09D07D2B797DE01DB1DF401, 405C7627A26E2F514D5BB301, E7D7250A735CA7FBD713619D, C300603DEC27FE2425D418AB, AA475E9A24881FDACDF20C73, 31C92B3461252CBA019660D9, D959A509F752D1DE00FF9009, 7B96F356722871BCF8935AEA, 670610DB5AEFDF13F470682C, 82D84B1FF36F578C9AB394EC, C083CE73B3E404CF027BFE25,); path = FitnessHub; sourceTree = "<group>"; };
+  0A3E27B8CA818264D75C8D81 /* products */ = {isa = PBXGroup; children = (A8792157CB4F27FB949C035F,); name = Products; sourceTree = "<group>"; };
+  0035FE99EA2940F7FA633A58 /* mainGroup */ = {isa = PBXGroup; children = (5652941471EEF5B25819CDC3, 0A3E27B8CA818264D75C8D81,); sourceTree = "<group>"; };
+  878A52FC5FF6A57D50B7B870 /* sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (0D8A5B2820BBC8E9DD80858C, DD8FAF5575F11240D71C8773, 52C9F0BA9BDD26E4C2D18154, 392EC64777D285E685034C86, 1D80DA27630620618FC869F4, 3DD975F6B3D1C66677B74E3C, 3CBB6020B2CB62789D13D129, FB6FE59235F06AE63F944D79, FE91CBF51A80F1EA842CA355,); runOnlyForDeploymentPostprocessing = 0; };
+  41D311A605520FC7B8B9A980 /* resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (6FE0BBEC37407380D400F491, 414D458A4445833FCC3E9669,); runOnlyForDeploymentPostprocessing = 0; };
+  37CA59150E4614AA1D9D941F /* supabasePackage */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/supabase/supabase-swift.git"; requirement = {kind = exactVersion; version = 2.56.0; }; };
+  9FFD3279D71FC5CADA115DE6 /* supabaseProduct */ = {isa = XCSwiftPackageProductDependency; package = 37CA59150E4614AA1D9D941F; productName = Supabase; };
+  27A3C63813D7EF68EC14C3FE /* supabaseBuild */ = {isa = PBXBuildFile; productRef = 9FFD3279D71FC5CADA115DE6; };
+  E2AA269EB967A8853A258BFA /* frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (27A3C63813D7EF68EC14C3FE,); runOnlyForDeploymentPostprocessing = 0; };
+  34A04005BCAF206EEC990BD9 /* target */ = {isa = PBXNativeTarget; buildConfigurationList = 671B466153DB183FE9E409BE; buildPhases = (878A52FC5FF6A57D50B7B870, E2AA269EB967A8853A258BFA, 41D311A605520FC7B8B9A980,); buildRules = (); dependencies = (); name = FitnessHub; packageProductDependencies = (9FFD3279D71FC5CADA115DE6,); productName = FitnessHub; productReference = A8792157CB4F27FB949C035F; productType = "com.apple.product-type.application"; };
+  73EBF6644258C120893E685D /* projectDebug */ = {isa = XCBuildConfiguration; buildSettings = {CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; ENABLE_USER_SCRIPT_SANDBOXING = YES; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; DEBUG_INFORMATION_FORMAT = dwarf; ENABLE_TESTABILITY = YES;}; name = Debug; };
+  0B0C687DF8B6B8DC790B519C /* projectRelease */ = {isa = XCBuildConfiguration; buildSettings = {CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; ENABLE_USER_SCRIPT_SANDBOXING = YES; SWIFT_OPTIMIZATION_LEVEL = "-O"; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";}; name = Release; };
+  4AA05EC3301949773ED0AC0A /* projectConfigList */ = {isa = XCConfigurationList; buildConfigurations = (73EBF6644258C120893E685D, 0B0C687DF8B6B8DC790B519C,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+  B00CCDD09424E369308D67FA /* appDebug */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = FitnessHub; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness"; IPHONEOS_DEPLOYMENT_TARGET = 17.0; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = io.github.drpferdemeister.fitnesshub; PRODUCT_NAME = "$(TARGET_NAME)"; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",); SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1;}; name = Debug; };
+  1B104479E55E37CF8A63CBDF /* appRelease */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = FitnessHub; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness"; IPHONEOS_DEPLOYMENT_TARGET = 17.0; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = io.github.drpferdemeister.fitnesshub; PRODUCT_NAME = "$(TARGET_NAME)"; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",); SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = 1;}; name = Release; };
+  671B466153DB183FE9E409BE /* appConfigList */ = {isa = XCConfigurationList; buildConfigurations = (B00CCDD09424E369308D67FA, 1B104479E55E37CF8A63CBDF,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+  244210E48437B6556980A702 /* project */ = {isa = PBXProject; attributes = {LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; TargetAttributes = {34A04005BCAF206EEC990BD9 = {CreatedOnToolsVersion = 16.0; ProvisioningStyle = Automatic; }; }; }; buildConfigurationList = 4AA05EC3301949773ED0AC0A; compatibilityVersion = "Xcode 14.0"; developmentRegion = de; hasScannedForEncodings = 0; knownRegions = (de, en, Base,); mainGroup = 0035FE99EA2940F7FA633A58; packageReferences = (37CA59150E4614AA1D9D941F,); productRefGroup = 0A3E27B8CA818264D75C8D81; projectDirPath = ""; projectRoot = ""; targets = (34A04005BCAF206EEC990BD9,); };
+ };
+ rootObject = 244210E48437B6556980A702;
+}
